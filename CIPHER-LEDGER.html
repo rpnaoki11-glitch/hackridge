@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070a">
+<title>CIPHER LEDGER 収支管理</title>
+<style>
+:root{--bg:#04070a;--p:#0a1118;--p2:#0e1822;--ln:#16303a;--g:#00ff9c;--c:#2ad8ff;--amb:#ffb020;--red:#ff4d5e;--tx:#cfe9e1;--dim:#6f8f89;--pa:#00ff9c;--pb:#2ad8ff;--pc:#ffb020}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;font-size:14px}
+body{background-image:linear-gradient(rgba(0,255,156,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,156,.035) 1px,transparent 1px);background-size:22px 22px;min-height:100vh;padding-bottom:84px}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);z-index:50}
+.wrap{max-width:720px;margin:0 auto;padding:10px 12px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.14em;color:var(--dim);padding:2px 2px 8px}
+.top b{color:var(--red)}
+.st{color:var(--g)} .st.off{color:var(--amb)}
+h1{margin:0 0 8px;font-size:19px;letter-spacing:.08em;color:var(--g);text-shadow:0 0 10px rgba(0,255,156,.5)}
+h1 small{display:block;font-size:10px;color:var(--c);letter-spacing:.2em;font-weight:400;text-shadow:none}
+.panel{background:linear-gradient(180deg,var(--p2),var(--p));border:1px solid var(--ln);border-radius:4px;padding:11px;margin:10px 0;position:relative}
+.panel:before{content:"";position:absolute;left:-1px;top:-1px;width:14px;height:14px;border-left:2px solid var(--g);border-top:2px solid var(--g)}
+.panel:after{content:"";position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-right:2px solid var(--g);border-bottom:2px solid var(--g)}
+.hd{font-size:11px;letter-spacing:.16em;color:var(--c);margin-bottom:8px}
+.hd:before{content:"▍";color:var(--g)}
+#memo{width:100%;min-height:62px;resize:vertical;background:#050b10;color:var(--g);border:1px solid var(--ln);border-radius:3px;padding:9px;font:inherit;font-size:16px;line-height:1.5;outline:none}
+#memo:focus,input:focus{border-color:var(--g);box-shadow:0 0 0 1px rgba(0,255,156,.35)}
+.monbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
+.monbar button{background:var(--p2);color:var(--g);border:1px solid var(--ln);width:44px;height:40px;font-size:18px;border-radius:3px}
+#monlabel{flex:1;text-align:center;font-size:16px;color:#fff;letter-spacing:.08em}
+.tag{display:inline-block;font-size:10px;padding:1px 6px;border:1px solid;border-radius:2px;margin-left:6px;letter-spacing:.1em;vertical-align:middle}
+.tag.plan{color:var(--g)} .tag.proj{color:var(--amb)}
+.mgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:8px}
+.mgrid button{background:var(--p);color:var(--dim);border:1px solid var(--ln);padding:6px 0;font:inherit;font-size:11px;border-radius:2px}
+.mgrid button.plan{color:var(--tx)} .mgrid button.cur{background:rgba(0,255,156,.15);color:var(--g);border-color:var(--g)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:#050b10;border:1px solid var(--ln);padding:9px;border-radius:3px}
+.kpi span{display:block;font-size:10px;color:var(--dim);letter-spacing:.1em}
+.kpi b{display:block;font-size:19px;margin-top:3px;color:#fff;word-break:break-all}
+.kpi small{color:var(--dim);font-size:10px}
+.pos{color:var(--g)!important}.neg{color:var(--red)!important}
+.bar{height:8px;background:#06121a;border:1px solid var(--ln);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g);box-shadow:0 0 8px currentColor}
+.row{display:grid;grid-template-columns:104px 1fr auto;gap:8px;align-items:center;margin:7px 0;font-size:12px}
+.row .v{text-align:right;color:#fff;min-width:78px}
+.inrow{display:grid;grid-template-columns:1fr 128px auto;gap:8px;align-items:center;margin:9px 0}
+.inrow label{font-size:13px}
+.chip{display:inline-block;font-size:10px;padding:0 5px;margin-right:6px;border:1px solid var(--c);color:var(--c);border-radius:2px}
+input[type=text]{width:100%;background:#050b10;color:#fff;border:1px solid var(--ln);border-radius:3px;padding:9px 8px;font:inherit;font-size:16px;text-align:right;outline:none}
+input.nm{text-align:left;width:88px;font-size:14px;padding:6px}
+.btn{background:transparent;color:var(--g);border:1px solid var(--g);padding:9px 12px;font:inherit;font-size:12px;border-radius:3px;letter-spacing:.06em}
+.btn:active{background:rgba(0,255,156,.2)}
+.btn.sm{padding:6px 7px;font-size:10px;color:var(--c);border-color:var(--ln)}
+.btn.warn{color:var(--red);border-color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.note{font-size:11px;color:var(--dim);line-height:1.6}
+.auto{font-size:13px;color:var(--g);text-align:right;padding:9px 4px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border-bottom:1px solid var(--ln);padding:6px 5px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--c);font-weight:400;font-size:10px;letter-spacing:.08em}
+tr.proj td{color:var(--dim)} tr.sum td{border-top:1px solid var(--g);color:var(--g)}
+.scroll{overflow-x:auto;margin:0 -4px}
+.scroll table{min-width:980px}
+.scroll td input{width:74px;padding:5px 4px;font-size:12px}
+.scroll th.plan,.scroll td.plan{background:rgba(0,255,156,.04)}
+.scroll td:first-child,.scroll th:first-child{position:sticky;left:0;background:#0b141c;z-index:2;min-width:112px}
+.chart{display:flex;align-items:flex-end;gap:4px;height:110px;padding-top:6px}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:9px;color:var(--dim)}
+.chart .bs{display:flex;align-items:flex-end;gap:1px;height:90px;width:100%}
+.chart .bs i{flex:1;display:block;min-height:1px}
+.chart .a{background:var(--g)} .chart .b{background:var(--red)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.dow{text-align:center;font-size:10px;color:var(--c);padding:3px 0}
+.day{background:#050b10;border:1px solid var(--ln);border-radius:3px;padding:3px 0;min-width:0;min-height:48px;text-align:center}
+.day b{display:block;font-size:11px;font-weight:400;color:var(--dim)}
+.dots{display:flex;justify-content:center;gap:1px;margin-top:3px}
+.dt{width:12px;text-align:center;height:17px;line-height:17px;border:1px solid var(--ln);font-size:9px;font-style:normal;color:var(--dim);border-radius:2px;user-select:none}
+.dt.on.p0{background:var(--pa);color:#000;border-color:var(--pa)}.dt.on.p1{background:var(--pb);color:#000;border-color:var(--pb)}.dt.on.p2{background:var(--pc);color:#000;border-color:var(--pc)}
+.wk{grid-column:1/-1;font-size:11px;color:var(--dim);padding:2px 4px 6px;border-bottom:1px dashed var(--ln);margin-bottom:3px}
+.wk em{font-style:normal;margin-right:10px}.wk .ov{color:var(--amb)}
+.emp{min-height:1px}
+.map{width:100%;height:auto;display:block;background:#050b10;border:1px solid var(--ln);border-radius:3px}
+.chips{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.chips button{background:transparent;border:1px solid var(--ln);color:var(--dim);padding:6px 10px;font:inherit;font-size:12px;border-radius:14px}
+.chips button.on{color:#000;font-weight:700}
+.spot{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);font-size:12px}
+.spot .nm2{flex:1} .spot small{display:block;color:var(--dim);font-size:10px;margin-top:2px}
+.spot button{padding:6px 9px}
+.spot button.on{background:var(--g);color:#000}
+textarea.code{width:100%;height:84px;background:#050b10;color:var(--c);border:1px solid var(--ln);border-radius:3px;padding:8px;font:inherit;font-size:11px;word-break:break-all;outline:none}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(4,7,10,.96);border-top:1px solid var(--g);display:grid;grid-template-columns:repeat(7,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;color:var(--dim);font:inherit;font-size:11px;padding:11px 0 10px}
+nav button.on{color:var(--g);text-shadow:0 0 8px var(--g);box-shadow:inset 0 2px 0 var(--g)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--g);color:#000;padding:8px 14px;border-radius:3px;font-size:12px;z-index:99;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span><b>●</b> CLASSIFIED // 3-PERSON SHARED</span><span id="net" class="st">● OFFLINE OK</span></div>
+  <h1>CIPHER LEDGER<small>簡易収支管理 / 2027 年間表 / 横浜～鎌倉</small></h1>
+  <div class="panel"><div class="hd">MEMO // 自由編集</div>
+    <textarea id="memo" rows="2" spellcheck="false"></textarea></div>
+  <div id="monbar" class="monbar"><button data-act="mon" data-d="-1">◀</button><div id="monlabel"></div><button data-act="mon" data-d="1">▶</button></div>
+  <div id="view"></div>
+</div>
+<nav id="nav">
+  <button data-tab="sum">概要</button><button data-tab="inc">収入</button><button data-tab="exp">支出</button>
+  <button data-tab="ann">年間</button><button data-tab="sch">予定</button><button data-tab="map">地図</button><button data-tab="shr">共有</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const Y=2027, KEY='cipherLedger.v1';
+const INC=[['tsusho','通商経営','主'],['mall','モール通商','副'],['repair','中古修理','即金'],['baito','アルバイト','安定'],['sns','YouTube・SNS','サイド']];
+const EXP=[['rent','家賃・通信・光熱費'],['commute','通勤'],['food','食費(賄い)'],['kitchen','厨房機器仕入'],['used','中古品仕入'],['ops','通商の営業・運転資金'],['reserve','緊急予備資金']];
+const SPOTS=[
+ ['dk','大黒ふ頭周辺','S',262,52,'港湾倉庫・物流センター帯'],
+ ['sk','新港・山下周辺','S',222,98,'港湾倉庫・物流'],
+ ['hm','本牧周辺','S',262,160,'倉庫・物流センター帯'],
+ ['ht','保土ケ谷～戸塚','S',92,170,'内陸の物流・倉庫エリア'],
+ ['mm','みなとみらいホール','H',205,66,'ホール・イベント設営/清掃'],
+ ['kn','関内ホール','H',163,98,'ホール・会館'],
+ ['of','鎌倉芸術館(大船)','H',100,236,'ホール・会館'],
+ ['is','伊勢山皇大神宮(桜木町)','T',128,76,'神社の境内清掃'],
+ ['en','円覚寺(北鎌倉)','T',196,284,'寺院の早朝清掃'],
+ ['kc','建長寺(北鎌倉)','T',226,312,'寺院の早朝清掃'],
+ ['tg','鶴岡八幡宮(鎌倉)','T',272,330,'神社の境内清掃'],
+ ['kt','高徳院・長谷寺','T',226,382,'寺院の清掃']
+];
+const TYPE={S:['倉庫','#ffb020'],H:['ホール','#2ad8ff'],T:['寺社','#00ff9c']};
+const z=()=>Array(12).fill(0);
+const DEF=()=>({memo:'みなさんのお恵みを',names:['A','B','C'],pay:[10300,10300,10300],shifts:{},
+  inc:{tsusho:z(),mall:z(),repair:z(),sns:z()},exp:Object.fromEntries(EXP.map(e=>[e[0],z()])),spots:{}});
+let mem=false;
+function load(){
+  const d=DEF();
+  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)merge(d,s);}catch(e){mem=true}
+  return d;
+}
+function merge(d,s){
+  if(typeof s.memo==='string')d.memo=s.memo;
+  if(Array.isArray(s.names))d.names=s.names.slice(0,3).map((x,i)=>String(x||d.names[i]));
+  if(Array.isArray(s.pay))d.pay=s.pay.slice(0,3).map(x=>+x||0);
+  if(s.shifts&&typeof s.shifts==='object')d.shifts=s.shifts;
+  for(const g of ['inc','exp'])if(s[g])for(const k in d[g])if(Array.isArray(s[g][k]))d[g][k]=s[g][k].slice(0,12).map(x=>+x||0).concat(z()).slice(0,12);
+  if(s.spots&&typeof s.spots==='object')d.spots=s.spots;
+}
+let S=load(),mon=0,tab='sum',mapF={S:1,H:1,T:1};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){mem=true}}
+const $=s=>document.querySelector(s);
+const yen=n=>(n<0?'-':'')+'¥'+Math.abs(Math.round(n)).toLocaleString('ja-JP');
+const man=n=>Math.abs(n)>=10000?(n<0?'-':'')+(Math.abs(n)/10000).toFixed(1).replace(/\.0$/,'')+'万円':yen(n);
+const cls=n=>n>0?'pos':n<0?'neg':'';
+const dim=m=>new Date(Y,m+1,0).getDate();
+const bit=(m,d,p)=>((S.shifts[(m+1)+'-'+d]||0)>>p)&1;
+const cnt=(m,p)=>{let c=0;for(let d=1;d<=dim(m);d++)c+=bit(m,d,p);return c};
+const baito=m=>[0,1,2].reduce((a,p)=>a+cnt(m,p)*S.pay[p],0);
+const incCat=(k,m)=>k==='baito'?baito(m):(S.inc[k][m]||0);
+const incT=m=>INC.reduce((a,c)=>a+incCat(c[0],m),0);
+const expT=m=>EXP.reduce((a,c)=>a+(S.exp[c[0]][m]||0),0);
+const cum=(fn,m)=>{let t=0;for(let i=0;i<=m;i++)t+=fn(i);return t};
+const sumR=(fn,a,b)=>{let t=0;for(let i=a;i<=b;i++)t+=fn(i);return t};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tagOf=m=>m<6?'<span class="tag plan">計画</span>':'<span class="tag proj">想定</span>';
+function bar(v,max,col){const w=max>0?Math.min(100,Math.max(0,v/max*100)):0;return `<div class="bar"><i style="width:${w}%;background:${col||'var(--g)'};color:${col||'var(--g)'}"></i></div>`}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)}
+
+const V={};
+V.sum=()=>{
+  const m=mon,i=incT(m),e=expT(m),b=i-e,ci=cum(incT,m),ce=cum(expT,m);
+  const rate=i>0?e/i*100:(e>0?100:0),col=rate>=90?'var(--red)':rate>=70?'var(--amb)':'var(--g)';
+  const mi=Math.max(1,...INC.map(c=>incCat(c[0],m))),me=Math.max(1,...EXP.map(c=>S.exp[c[0]][m]||0));
+  return `<div class="panel"><div class="hd">MONTH STATUS</div><div class="kpis">
+   <div class="kpi"><span>収入</span><b>${yen(i)}</b></div>
+   <div class="kpi"><span>支出</span><b>${yen(e)}</b></div>
+   <div class="kpi"><span>月収支</span><b class="${cls(b)}">${yen(b)}</b></div>
+   <div class="kpi"><span>累計(1月～${m+1}月)</span><b class="${cls(ci-ce)}">${yen(ci-ce)}</b></div></div>
+   <div style="margin-top:10px" class="note">支出率 ${rate.toFixed(0)}%（70%未満が安心 / 90%超は赤）</div>
+   <div class="bar" style="margin-top:4px"><i style="width:${Math.min(100,rate)}%;background:${col};color:${col}"></i></div></div>
+  <div class="panel"><div class="hd">INCOME 内訳</div>${INC.map(c=>{const v=incCat(c[0],m);return `<div class="row"><span><span class="chip">${c[2]}</span>${c[1]}</span>${bar(v,mi)}<span class="v">${yen(v)}</span></div>`}).join('')}</div>
+  <div class="panel"><div class="hd">EXPENSE 内訳</div>${EXP.map(c=>{const v=S.exp[c[0]][m]||0;return `<div class="row"><span style="font-size:11px">${c[1]}</span>${bar(v,me,'var(--red)')}<span class="v">${yen(v)}</span></div>`}).join('')}
+   <div class="note">緊急予備資金 累計(1月～${m+1}月)：<b style="color:var(--g)">${yen(cum(k=>S.exp.reserve[k]||0,m))}</b></div></div>
+  <div class="panel"><div class="hd">バイト 1人あたり (6:00～14:00)</div>${[0,1,2].map(p=>`<div class="row"><span>${esc(S.names[p])}</span>${bar(cnt(m,p),13,['var(--pa)','var(--pb)','var(--pc)'][p])}<span class="v">${cnt(m,p)}回 ${man(cnt(m,p)*S.pay[p])}</span></div>`).join('')}
+   <div class="note">目安バー満タン=月13勤務(週3)。参照：1人最高 約13.4万円/月</div></div>`;
+};
+V.inc=()=>{
+  const m=mon;
+  return `<div class="panel"><div class="hd">INCOME 入力 // ${m+1}月</div>
+  ${INC.map(c=>c[0]==='baito'?`<div class="inrow"><label><span class="chip">${c[2]}</span>${c[1]}</label><div class="auto">${yen(baito(m))}</div><span class="note">自動</span></div>`:
+  `<div class="inrow"><label><span class="chip">${c[2]}</span>${c[1]}</label><input type="text" inputmode="numeric" placeholder="0" data-k="inc.${c[0]}.${m}" value="${S.inc[c[0]][m]||''}"><button class="btn sm" data-act="fill" data-g="inc" data-key="${c[0]}">全月へ</button></div>`).join('')}
+  <div class="kpi" style="margin-top:8px"><span>月収入 合計</span><b>${yen(incT(m))}</b></div></div>
+  <div class="panel"><div class="hd">バイト設定 // 1勤務あたり</div>
+  ${[0,1,2].map(p=>`<div class="inrow"><input class="nm" type="text" data-k="name.${p}" value="${esc(S.names[p])}"><input type="text" inputmode="numeric" data-k="pay.${p}" value="${S.pay[p]||''}" placeholder="10300"><span class="note">${cnt(m,p)}回</span></div>`).join('')}
+  <div class="note">初期値 1勤務 10,300円＝画像シミュ「拡張モデル」の1人最高値(月13勤務≒13.4万円)。勤務回数は「予定」タブのカレンダーから自動計算。名前は欄を変えて確定。<br>※10,300円は22時以降の深夜割増込みの試算。6:00～14:00は割増が付かないので実際はやや下がる可能性あり。実際の時給で書き換えてください。</div></div>`;
+};
+V.exp=()=>{
+  const m=mon;
+  return `<div class="panel"><div class="hd">EXPENSE 入力 // ${m+1}月</div>
+  ${EXP.map(c=>`<div class="inrow"><label>${c[1]}</label><input type="text" inputmode="numeric" placeholder="0" data-k="exp.${c[0]}.${m}" value="${S.exp[c[0]][m]||''}"><button class="btn sm" data-act="fill" data-g="exp" data-key="${c[0]}">全月へ</button></div>`).join('')}
+  <div class="kpi" style="margin-top:8px"><span>月支出 合計</span><b>${yen(expT(m))}</b></div>
+  <div class="note">「全月へ」=この月の金額を12ヶ月すべてにコピー(家賃など固定費向け)。</div></div>`;
+};
+V.ann=()=>{
+  const mx=Math.max(1,...Array.from({length:12},(_,i)=>Math.max(incT(i),expT(i))));
+  const rows=Array.from({length:12},(_,i)=>{const a=incT(i),e=expT(i);return `<tr class="${i<6?'':'proj'}"><td>${i+1}月${i<6?'':' <small>想定</small>'}</td><td>${yen(a)}</td><td>${yen(e)}</td><td class="${cls(a-e)}">${yen(a-e)}</td><td class="${cls(cum(incT,i)-cum(expT,i))}">${yen(cum(incT,i)-cum(expT,i))}</td></tr>`}).join('');
+  const t=(a,b,l)=>{const i=sumR(incT,a,b),e=sumR(expT,a,b);return `<tr class="sum"><td>${l}</td><td>${yen(i)}</td><td>${yen(e)}</td><td>${yen(i-e)}</td><td></td></tr>`};
+  const mh=Array.from({length:12},(_,i)=>`<th class="${i<6?'plan':''}">${i+1}月</th>`).join('');
+  const line=(label,fn,edit,g,k)=>`<tr><td>${label}</td>${Array.from({length:12},(_,i)=>`<td class="${i<6?'plan':''}">${edit?`<input type="text" inputmode="numeric" placeholder="0" data-k="${g}.${k}.${i}" value="${S[g][k][i]||''}">`:yen(fn(i))}</td>`).join('')}</tr>`;
+  const tot=(label,fn,cl)=>`<tr class="sum"><td>${label}</td>${Array.from({length:12},(_,i)=>`<td class="${cl?cls(fn(i)):''}">${yen(fn(i))}</td>`).join('')}</tr>`;
+  return `<div class="panel"><div class="hd">ANNUAL 2027 // 収支サマリ</div>
+  <div class="chart">${Array.from({length:12},(_,i)=>`<div><div class="bs"><i class="a" style="height:${incT(i)/mx*100}%"></i><i class="b" style="height:${expT(i)/mx*100}%"></i></div>${i+1}</div>`).join('')}</div>
+  <div class="note"><span style="color:var(--g)">■</span>収入 <span style="color:var(--red)">■</span>支出　1～6月=計画期間 / 7～12月=想定</div>
+  <div class="scroll" style="margin-top:8px"><table><tr><th>月</th><th>収入</th><th>支出</th><th>収支</th><th>累計</th></tr>${rows}${t(0,5,'1～6月計')}${t(0,11,'12ヶ月計')}</table></div></div>
+  <div class="panel"><div class="hd">年間表 // 直接入力 (横スクロール)</div><div class="scroll"><table><tr><th>項目</th>${mh}</tr>
+  ${INC.map(c=>line(`<span class="chip">${c[2]}</span>${c[1]}`,m=>incCat(c[0],m),c[0]!=='baito','inc',c[0])).join('')}
+  ${tot('収入合計',incT)}
+  ${EXP.map(c=>line(c[1],null,true,'exp',c[0])).join('')}
+  ${tot('支出合計',expT)}${tot('収支',m=>incT(m)-expT(m),true)}</table></div>
+  <div class="note">アルバイト行は「予定」タブの勤務から自動計算されます。</div></div>`;
+};
+V.sch=()=>{
+  const m=mon,n=dim(m),off=(new Date(Y,m,1).getDay()+6)%7;
+  const cells=[];for(let i=0;i<off;i++)cells.push(0);for(let d=1;d<=n;d++)cells.push(d);while(cells.length%7)cells.push(0);
+  let h=`<div class="panel"><div class="hd">SHIFT // 6:00～14:00 ・週→月</div>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr)">${[0,1,2].map(p=>`<div class="kpi"><span style="color:${['var(--pa)','var(--pb)','var(--pc)'][p]}">${esc(S.names[p])}</span><b style="font-size:16px">${cnt(m,p)}回</b><small>${man(cnt(m,p)*S.pay[p])}</small></div>`).join('')}</div>
+  <div class="btns"><button class="btn" data-act="auto" data-s="m">この月 週3(月水金)</button><button class="btn" data-act="auto" data-s="a">12ヶ月分 週3</button><button class="btn warn" data-act="clr">この月クリア</button></div>
+  <div class="note">日付の下のA/B/Cをタップで出勤ON/OFF。推奨は週3まで(週4は事業の営業・修理時間を圧迫)。週4以上は橙色で警告。</div></div>
+  <div class="panel"><div class="cal">${['月','火','水','木','金','土','日'].map(d=>`<div class="dow">${d}</div>`).join('')}`;
+  for(let w=0;w<cells.length/7;w++){
+    const wk=cells.slice(w*7,w*7+7),c=[0,0,0];
+    wk.forEach(d=>{if(d)for(let p=0;p<3;p++)c[p]+=bit(m,d,p)});
+    h+=wk.map(d=>d?`<div class="day"><b>${d}</b><div class="dots">${[0,1,2].map(p=>`<i class="dt p${p} ${bit(m,d,p)?'on':''}" data-act="tog" data-d="${d}" data-p="${p}">${esc(S.names[p]).slice(0,1)}</i>`).join('')}</div></div>`:'<div class="emp"></div>').join('');
+    h+=`<div class="wk">第${w+1}週：${c.map((x,p)=>`<em class="${x>3?'ov':''}">${esc(S.names[p])} ${x}回</em>`).join('')}</div>`;
+  }
+  return h+'</div></div>';
+};
+const MAPSVG=()=>{
+  const sp=SPOTS.filter(s=>mapF[s[2]]);
+  return `<svg class="map" viewBox="0 0 340 420" xmlns="http://www.w3.org/2000/svg">
+  <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#0f2a30" stroke-width=".5"/></pattern></defs>
+  <rect width="340" height="420" fill="url(#g)"/>
+  <path d="M340 0V420H296C300 390 270 372 262 350C250 330 292 300 284 270C270 250 318 230 300 200C288 180 300 130 296 90C294 60 305 30 300 0Z" fill="#071a24" stroke="#2ad8ff" stroke-width="1" opacity=".9"/>
+  <text x="312" y="140" fill="#2ad8ff" font-size="10" opacity=".6" transform="rotate(90 312 140)">東京湾</text>
+  <text x="255" y="408" fill="#2ad8ff" font-size="10" opacity=".6">相模湾</text>
+  <path d="M60 52L70 118L96 172L140 258L178 298L226 330L252 346" fill="none" stroke="#00ff9c" stroke-width="2" stroke-dasharray="6 3"/>
+  <text x="70" y="40" fill="#00ff9c" font-size="9">JR横須賀線</text>
+  ${[['横浜',60,52],['保土ケ谷',68,116],['戸塚',96,172],['大船',140,258],['北鎌倉',178,298],['鎌倉',252,346]].map(s=>`<circle cx="${s[1]}" cy="${s[2]}" r="4" fill="#04070a" stroke="#00ff9c" stroke-width="2"/><text x="${s[1]-9}" y="${s[2]+(s[0]==='横浜'?-8:4)}" fill="#cfe9e1" font-size="10" text-anchor="end">${s[0]}</text>`).join('')}
+  <text x="120" y="48" fill="#6f8f89" font-size="9">桜木町</text><text x="170" y="118" fill="#6f8f89" font-size="9">関内</text>
+  <text x="14" y="408" fill="#6f8f89" font-size="9">※概略図(縮尺・位置は目安)</text>
+  ${sp.map(s=>{const on=S.spots[s[0]];return `<g data-act="spot" data-id="${s[0]}" style="cursor:pointer"><circle cx="${s[3]}" cy="${s[4]}" r="${on?9:6}" fill="${TYPE[s[2]][1]}" opacity="${on?1:.75}" stroke="${on?'#fff':'none'}" stroke-width="2"/><text x="${s[3]+10}" y="${s[4]+3}" fill="#fff" font-size="9" ${s[3]>230?`text-anchor="end" dx="-20"`:''}>${s[1]}</text></g>`}).join('')}
+  </svg>`;
+};
+V.map=()=>`<div class="panel"><div class="hd">AREA // 神奈川 横浜～鎌倉</div>
+  <div class="chips">${Object.keys(TYPE).map(k=>`<button class="${mapF[k]?'on':''}" style="${mapF[k]?`background:${TYPE[k][1]};border-color:${TYPE[k][1]}`:''}" data-act="flt" data-f="${k}">${TYPE[k][0]}</button>`).join('')}</div>
+  ${MAPSVG()}
+  <div class="note" style="margin-top:6px">ピンをタップで「候補」に登録(太く白縁)。早朝6:00開始なので始発で通える駅近を優先。求人の有無は各自で確認してください(ここは勤務先候補エリアの目安です)。</div></div>
+  <div class="panel"><div class="hd">SPOT LIST</div>${SPOTS.filter(s=>mapF[s[2]]).map(s=>`<div class="spot"><span class="chip" style="color:${TYPE[s[2]][1]};border-color:${TYPE[s[2]][1]}">${TYPE[s[2]][0]}</span><div class="nm2">${s[1]}<small>${s[5]}</small></div><button class="btn sm ${S.spots[s[0]]?'on':''}" data-act="spot" data-id="${s[0]}">${S.spots[s[0]]?'候補✓':'候補'}</button></div>`).join('')}</div>`;
+
+function summaryText(){
+  const L=[];
+  L.push('【収支メモ】'+S.memo.replace(/\n/g,' / '));
+  L.push(`${Y}年 1～6月(計画)`);
+  const i=sumR(incT,0,5),e=sumR(expT,0,5);
+  L.push(`収入 ${yen(i)} / 支出 ${yen(e)} / 収支 ${yen(i-e)}`);
+  for(let m=0;m<6;m++)L.push(`${m+1}月 収入${man(incT(m))} 支出${man(expT(m))} 収支${man(incT(m)-expT(m))}`);
+  L.push(`バイト(6:00-14:00) 1月: `+[0,1,2].map(p=>`${S.names[p]}${cnt(0,p)}回`).join(' '));
+  L.push(`12ヶ月累計 収支 ${yen(sumR(incT,0,11)-sumR(expT,0,11))}`);
+  return L.join('\n');
+}
+function enc(){const o={v:1,memo:S.memo,names:S.names,pay:S.pay,shifts:S.shifts,inc:S.inc,exp:S.exp,spots:S.spots};return 'CL1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function dec(t){t=String(t).trim();if(!t.startsWith('CL1:'))throw 0;return JSON.parse(decodeURIComponent(escape(atob(t.slice(4).replace(/\s/g,'')))))}
+V.shr=()=>`<div class="panel"><div class="hd">SHARE // LINE</div>
+  <pre id="sumtxt" style="white-space:pre-wrap;font:inherit;font-size:11px;color:var(--c);background:#050b10;border:1px solid var(--ln);padding:8px;margin:0 0 8px;border-radius:3px">${esc(summaryText())}</pre>
+  <div class="btns"><button class="btn" data-act="line">LINEで送る</button><button class="btn" data-act="share">共有メニュー</button><button class="btn" data-act="copy">コピー</button></div>
+  <div class="note">要約テキストを送ります(オフラインでも作成可。送信自体は通信が必要)。</div></div>
+  <div class="panel"><div class="hd">SYNC // 3人でデータ共有</div>
+  <div class="note">自分の入力を「書出」→コードをLINEに貼って送信→相手が「読込」で反映。読込は全データを置き換えます(最後に送った人の内容が正)。</div>
+  <div class="btns"><button class="btn" data-act="exp">コード書出</button><button class="btn" data-act="imp">コード読込</button></div>
+  <textarea class="code" id="code" placeholder="CL1:..." spellcheck="false"></textarea></div>
+  <div class="panel"><div class="hd">FILE // アプリ自体の共有</div>
+  <div class="note">このHTMLファイルをLINEのトークに送れば、各自「ブラウザで開く」だけで同じアプリが使えます。ネット不要。入力データは各自の端末内に保存されます。${mem?'<br><b style="color:var(--amb)">※この環境では保存ができません。ブラウザ(Chrome等)で開いてください。</b>':''}</div>
+  <div class="btns"><button class="btn warn" data-act="reset">全データ初期化</button></div></div>`;
+
+function render(){
+  const a=document.activeElement,k=a&&a.dataset&&a.dataset.k,pos=a&&a.selectionStart;
+  $('#view').innerHTML=V[tab]();
+  $('#monbar').style.display=['sum','inc','exp','sch'].includes(tab)?'flex':'none';
+  $('#monlabel').innerHTML=`${Y}年${mon+1}月${tagOf(mon)}`;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  if(k){const el=document.querySelector(`[data-k="${k}"]`);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}
+}
+function setShift(m,d,p,on){const key=(m+1)+'-'+d;let v=S.shifts[key]||0;v=on?v|(1<<p):v&~(1<<p);if(v)S.shifts[key]=v;else delete S.shifts[key]}
+function autoMonth(m){for(let d=1;d<=dim(m);d++){const w=new Date(Y,m,d).getDay();if(w===1||w===3||w===5)for(let p=0;p<3;p++)setShift(m,d,p,true)}}
+function copyTxt(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>fb());fb();function fb(){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');toast('コピーしました')}catch(e){toast('コピー失敗')}x.remove()}}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
+  if(t.dataset.tab){tab=t.dataset.tab;render();window.scrollTo(0,0);return}
+  const a=t.dataset.act,m=mon;
+  if(a==='mon'){mon=(mon+ +t.dataset.d+12)%12}
+  else if(a==='tog'){const d=+t.dataset.d,p=+t.dataset.p;setShift(m,d,p,!bit(m,d,p));save()}
+  else if(a==='auto'){if(t.dataset.s==='m')autoMonth(m);else for(let i=0;i<12;i++)autoMonth(i);save();toast('週3(月水金)を入力')}
+  else if(a==='clr'){if(!confirm(`${m+1}月の勤務をクリアしますか?`))return;for(let d=1;d<=dim(m);d++)delete S.shifts[(m+1)+'-'+d];save()}
+  else if(a==='fill'){const g=t.dataset.g,k=t.dataset.key,v=S[g][k][m]||0;S[g][k]=Array(12).fill(v);save();toast('全月に反映')}
+  else if(a==='flt'){mapF[t.dataset.f]=mapF[t.dataset.f]?0:1}
+  else if(a==='spot'){const id=t.dataset.id;if(S.spots[id])delete S.spots[id];else S.spots[id]=1;save()}
+  else if(a==='line'){location.href='https://line.me/R/msg/text/?'+encodeURIComponent(summaryText());return}
+  else if(a==='share'){if(navigator.share)navigator.share({text:summaryText()}).catch(()=>{});else copyTxt(summaryText());return}
+  else if(a==='copy'){copyTxt(summaryText());return}
+  else if(a==='exp'){$('#code').value=enc();$('#code').select();copyTxt(enc());return}
+  else if(a==='imp'){try{const o=dec($('#code').value);if(!confirm('現在のデータをこの内容で置き換えます。よろしいですか?'))return;S=DEF();merge(S,o);save();$('#memo').value=S.memo;toast('読込完了')}catch(x){toast('コードが正しくありません');return}}
+  else if(a==='reset'){if(!confirm('全データを初期化します。よろしいですか?'))return;S=DEF();save();$('#memo').value=S.memo}
+  render();
+});
+document.addEventListener('input',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;
+  const [g,key,i]=k.split('.');if(g==='name')return;
+  const v=parseInt(String(t.value).replace(/[^\d]/g,''),10)||0;
+  if(g==='inc'||g==='exp')S[g][key][+i]=v;else if(g==='pay')S.pay[+key]=v;
+  save();render();
+});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.k;if(k&&k.startsWith('name.')){S.names[+k.split('.')[1]]=t.value.trim()||'?';save();render()}});
+$('#memo').addEventListener('input',e=>{S.memo=e.target.value;save()});
+function net(){const n=$('#net');n.textContent=navigator.onLine?'● ONLINE (OFFLINE OK)':'● OFFLINE OK';n.className='st'+(navigator.onLine?'':' off')}
+addEventListener('online',net);addEventListener('offline',net);net();
+$('#memo').value=S.memo;
+render();
+</script>
+</body>
+</html>
